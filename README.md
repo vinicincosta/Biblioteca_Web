@@ -28,11 +28,9 @@ Interface web de administração da biblioteca digital. Consome a [API Bibliotec
 ```
 Biblioteca_Web/
 ├── app.py          # rotas Flask, login e controle de sessão
-├── routes.py       # chamadas à API (requests); a URL vem de API_URL no .env
+├── routes.py       # chamadas à API (requests) e URL base da API
 ├── templates/      # páginas Jinja2: login, livros, usuários, empréstimos, histórico, dashboard
-├── static/         # style.css e ícone do dashboard
-├── requirements.txt
-└── .env.example    # modelo das variáveis de ambiente
+└── static/         # style.css e ícone do dashboard
 ```
 
 ## Como rodar
@@ -47,30 +45,19 @@ cd Biblioteca_Web
 
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+pip install flask requests
 ```
 
-3. Crie o arquivo de configuração. O `.env` está no `.gitignore` e **nunca** deve ir para o GitHub:
+3. Aponte o site para a API editando `url` em `routes.py`:
 
-```bash
-cp .env.example .env             # Windows: copy .env.example .env
-python -c "import secrets; print(secrets.token_hex(32))"
+```python
+url = "http://localhost:5000"    # troque pelo endereço da sua API
 ```
 
-Cole o valor gerado em `SECRET_KEY=` no `.env` e confira `API_URL` (endereço da API, visto de onde o site roda).
-
-| Variável | Obrigatória | Descrição |
-|---|---|---|
-| `SECRET_KEY` | sim | Mínimo 32 caracteres. Assina o cookie de sessão |
-| `API_URL` | não | Padrão `http://127.0.0.1:5000` |
-| `COOKIE_SEGURO` | não | `1` só quando o site estiver em https |
-| `FLASK_DEBUG` | não | `1` liga o modo debug, só em desenvolvimento |
-| `PORT` | não | Porta do site, padrão `5001` |
-
-4. Inicie o site (a API usa a porta 5000, então o site sobe na 5001):
+4. Inicie o site. A API usa a porta 5000, então rode o site em outra:
 
 ```bash
-python app.py
+flask --app app run --debug --port 5001
 ```
 
 Acesse `http://localhost:5001` e entre com um usuário cadastrado na API. O primeiro usuário `admin` pode ser criado pela rota `POST /cadastro` da API (veja o README dela).
