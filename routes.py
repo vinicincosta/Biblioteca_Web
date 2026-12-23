@@ -1,6 +1,13 @@
-import requests
+import os
 
-url = "http://192.168.0.177:5000"
+import requests
+from dotenv import load_dotenv
+
+# Lê o arquivo '.env' (se existir). O endereço da API não fica mais fixo no código.
+load_dotenv()
+
+# Endereço da API Biblioteca. Padrão: a API rodando neste mesmo computador.
+url = os.environ.get("API_URL", "http://127.0.0.1:5000").rstrip("/")
 
 
 
@@ -128,7 +135,7 @@ def post_livro(token_, titulo, autor, ISBN, resumo, leitura):
 # put
 
 def put_editar_usuario(id_usuario, nome, papel, status_user, email, endereco, cpf):
-    response = requests.put(f"{url}/editar_usuarios/{id_usuario}",
+    response = requests.put(f"{url}/editar_usuario/{id_usuario}",
     json={
         "nome":nome,
         "papel":papel,

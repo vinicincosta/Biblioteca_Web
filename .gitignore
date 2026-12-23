@@ -1,0 +1,10 @@
+# Segredos: nunca versionar
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# PyCharm
+.idea/

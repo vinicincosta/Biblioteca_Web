@@ -68,13 +68,23 @@ main {
    TEXTO
 ========================= */
 p {
-    color: #333333;
+    /* color: #333333; */
+    color: ;
     line-height: 1.5;
     margin-bottom: 10px;
+    font-size: 17px;
+    font-family: 'Roboto', sans-serif;
+
 }
+strong{
+    font-size: 18px;
+}
+
 
 h1, h2, h3 {
     color: #1e1e1e;
+    font-family: 'Roboto', sans-serif;
+
 }
 
 /* =========================
@@ -439,6 +449,8 @@ ul li:hover {
             margin-bottom: 15px;
             font-weight: 600;
         }
+
+
 /**/
 @keyframes pulse {
     from {

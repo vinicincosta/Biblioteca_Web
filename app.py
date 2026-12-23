@@ -1,8 +1,13 @@
+import os
 import token
 
+from dotenv import load_dotenv
 from flask import Flask, render_template, request, redirect, url_for, flash, session, jsonify
 from werkzeug.routing import BuildError
 from functools import wraps
+
+# O .env precisa ser lido antes de importar o routes (ele usa API_URL ao ser importado)
+load_dotenv()
 import routes
 
 import datetime
@@ -10,8 +15,21 @@ from werkzeug.security import generate_password_hash
 
 from routes import *
 
+# A chave que assina o cookie de sessão vem do ambiente (.env). Quem souber a chave consegue forjar sessões.
+SECRET_KEY = os.environ.get('SECRET_KEY')
+if not SECRET_KEY or len(SECRET_KEY) < 32:
+    raise RuntimeError(
+        "Defina SECRET_KEY com pelo menos 32 caracteres no arquivo .env (veja .env.example). "
+        "Gere com: python -c \"import secrets; print(secrets.token_hex(32))\""
+    )
+
 app = Flask(__name__)
-app.config['SECRET_KEY'] = 'secret'
+app.config['SECRET_KEY'] = SECRET_KEY
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,    # o JavaScript da página não lê o cookie
+    SESSION_COOKIE_SAMESITE='Lax',   # o navegador não envia o cookie em requisições de outros sites
+    SESSION_COOKIE_SECURE=os.environ.get('COOKIE_SEGURO') == '1',  # 1 só quando o site estiver em https
+)
 
 
 
@@ -39,8 +57,6 @@ def login():
             email = request.form.get('email')
             password = request.form.get('senha')
 
-            print(email, password)
-
             # 3️⃣ Enviando para a API / função de login
             user = routes.post_login(email, password)
 
@@ -57,9 +73,9 @@ def login():
                     flash('Bem-vindo administrador', 'success')
                     return redirect(url_for('usuarios'))
 
-                # elif session['papel'] == 'usuario':
-                #     flash('Bem-vindo cozinheiro', 'success')
-                #     return redirect(url_for('usuarios'))
+                elif session['papel'] == 'usuario':
+                    flash('Bem-vindo cozinheiro', 'success')
+                    return redirect(url_for('usuarios'))
 
                 else:
                     flash('Você não tem acesso a esse sistema', 'error')
@@ -167,7 +183,7 @@ def emprestimos():
 
     return render_template('emprestimos.html', emprestimos=emprestimos)
 
-@app.route('/livro/cadastrar_livro/', methods=['GET', 'POST'])
+@app.route('/livros/cadastrar_livro/', methods=['GET', 'POST'])
 @login_required
 def cadastrar_livro():
     if request.method == 'POST':
@@ -184,8 +200,7 @@ def cadastrar_livro():
 
         resultado = post_livro(token,titulo, autor, ISBN, resumo, leitura)
 
-        # esse if busca o resultado da API. Se na API retornar 'success', aqui também retornará
-        if resultado.get('success'):
+        if resultado == 200:
             flash('Livro cadastrado com sucesso!', 'success')
             return redirect(url_for('livros'))
 
@@ -198,7 +213,7 @@ def cadastrar_livro():
 
 
 
-@app.route('/editar_usuarios/<int:id_usuario>', methods=['GET', 'POST'])
+@app.route('/editar_usuario/<int:id_usuario>', methods=['GET', 'POST'])
 @login_required
 def editar_usuario(id_usuario):
     try:
@@ -217,10 +232,11 @@ def editar_usuario(id_usuario):
         elif request.method == 'POST':
             nome = request.form.get('nome')
             endereco = request.form.get('endereco')
-            papel = request.form.get('papel')
             email = request.form.get('email')
             status_user = request.form.get('status_user')
+            papel = request.form.get('papel')
             cpf = request.form.get('cpf')
+
 
             resultado = put_editar_usuario(
                 id_usuario,
@@ -230,12 +246,12 @@ def editar_usuario(id_usuario):
                 email,
                 endereco,
                 cpf
+
             )
 
-            print('RESULTADO DA API:', resultado)
-
-            if resultado.get('success'):
-                flash(resultado['success'], 'success')
+            # Talvez mudar depois o http 302 para 201, 302 significa redirecionamento temporário
+            if resultado == 302:
+                flash('Usuário editado com sucesso!', 'success')
             else:
                 flash('Erro ao editar usuário.', 'danger')
 
@@ -333,4 +349,8 @@ def dados_usuarios_que_mais_realizaram_emp():
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    # Porta 5001 porque a API Biblioteca já usa a 5000. Debug só com FLASK_DEBUG=1 (nunca em produção).
+    app.run(
+        debug=os.environ.get('FLASK_DEBUG') == '1',
+        port=int(os.environ.get('PORT', 5001)),
+    )
