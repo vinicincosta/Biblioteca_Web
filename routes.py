@@ -1,6 +1,13 @@
-import requests
+import os
 
-url = "http://10.0.4.104:5000"
+import requests
+from dotenv import load_dotenv
+
+# Lê o arquivo '.env' (se existir). O endereço da API não fica mais fixo no código.
+load_dotenv()
+
+# Endereço da API Biblioteca. Padrão: a API rodando neste mesmo computador.
+url = os.environ.get("API_URL", "http://127.0.0.1:5000").rstrip("/")
 
 
 
